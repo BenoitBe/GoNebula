@@ -1,0 +1,10 @@
+example/results/
+example/tmp_test_config.yaml
+*_results/
+.Rhistory
+.RData
+.Rproj.user/
+renv/library/
+renv/staging/
+~$*
+.DS_Store

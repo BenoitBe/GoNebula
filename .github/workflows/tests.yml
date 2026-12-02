@@ -1,0 +1,17 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.3"
+          use-public-rspm: true
+      - name: Install dependencies
+        run: Rscript install.R
+      - name: Unit tests and example
+        run: |
+          Rscript tests/testthat.R
+          Rscript gonebula.R example/config.yaml

@@ -1,0 +1,94 @@
+# =============================================================================
+# GoNebula configuration template. Copy, edit, run:
+#   Rscript gonebula.R my_config.yaml
+# Relative paths are resolved from the folder of this file. Paths accept glob
+# patterns (* ?) and the {group} placeholder. Only `annotation.gene2go`,
+# `groups` and `lists` are required; everything else has the defaults shown.
+# =============================================================================
+
+project: my_study
+output_dir: gonebula_results
+group_label: group            # word used in outputs: tissue, genotype, cell line...
+
+# Regex removed from every gene ID (annotation, background, lists, labels),
+# e.g. '\.[0-9]+$' for transcript suffixes. null = IDs used as they are.
+id_strip_regex: null
+
+annotation:
+  # gene -> GO, tab-separated (comma for .csv). Both layouts are detected:
+  #   wide: gene<TAB>GO:0000001,GO:0000002    long: gene<TAB>GO:0000001
+  # Obsolete ids are dropped, annotations are propagated to all ancestors.
+  gene2go: path/to/gene2go.tsv
+  # gene_col: 1                # optional, column number or name
+  # go_col: 2
+  # Optional labels shown next to IDs in the "Genes" column (ortholog, symbol)
+  labels: null
+  # labels: {file: path/to/orthologs.csv, sep: ";", gene_col: GeneID, label_col: Ath_hit,
+  #          na_values: ["NO HIT", "NA", "-"]}
+
+# One group = one universe (tissue, time point, genotype...). Each group has its
+# own background, i.e. all genes that could have been detected (e.g. the genes
+# kept after filtering in the DE analysis), not the whole genome.
+groups:
+  - name: A
+    background: {file: "data/{group}/background.xlsx", gene_col: Gene_ID, sheet: null}
+    # lists: [...]             # optional: overrides the shared `lists` below
+  - name: B
+    background: "data/{group}/background.txt"   # one ID per line, or first column
+
+# Gene lists, shared by all groups unless a group defines its own `lists`.
+# type: table   long table, one row per gene x list
+#               list_col (optional): one list per value; direction_col (optional):
+#               split into Up / Down / All with up_values / down_values
+# type: sheets  one list per Excel sheet (all sheets or `sheets: [..]`)
+# type: columns one list per column of a wide table (all or `columns: [..]`)
+# type: file    a single list (`name:`), txt one ID per line or a table + gene_col
+# required: false   skip silently when the file is missing for a group
+lists:
+  - family: Contrasts
+    type: table
+    file: "data/{group}/DEGs*.xlsx"
+    gene_col: Gene_ID
+    list_col: Condition
+    direction_col: Regulation
+    up_values: [Up]
+    down_values: [Down]
+  - family: Clusters
+    type: sheets
+    file: "data/{group}/clusters.xlsx"
+    gene_col: Gene_ID
+    required: false
+
+analysis:
+  ontologies: [BP, MF, CC]
+  min_gs_size: 10             # term size in the universe (clusterProfiler defaults)
+  max_gs_size: 500
+  p_adjust: BH                # any p.adjust method
+  fdr_cutoff: 0.05
+  min_list_genes: 10          # lists with fewer annotated genes are not tested
+  directions: [Up, Down, All] # All = Up + Down; only used when direction_col is set
+
+reduction:                    # rrvgo-like redundancy reduction, no OrgDb needed
+  enabled: true
+  measure: Rel                # Resnik, Lin, Rel, Jiang or Wang
+  threshold: 0.7              # tree cut height, as in rrvgo::reduceSimMatrix
+
+topgo:                        # sensitivity analysis (needs the topGO package)
+  enabled: false
+  algorithm: weight01
+  statistic: fisher
+  node_size: 10
+  p_cutoff: 0.05
+  min_sig: 2
+
+plots:
+  enabled: true
+  top_n: 8                    # representative terms per list x ontology
+  formats: [png, pdf]
+  dpi: 300
+  label_width: 55
+
+compare:                      # cross-group comparison (needs >= 2 groups)
+  enabled: true
+  min_groups: 2
+  max_terms: 40

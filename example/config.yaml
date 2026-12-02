@@ -1,0 +1,30 @@
+# Minimal GoNebula example (synthetic data, runs in < 1 min)
+#   Rscript gonebula.R example/config.yaml
+project: example
+output_dir: results            # relative to this file
+group_label: tissue
+id_strip_regex: '\.[0-9]+$'    # gene2go uses Gene0001.1, lists use Gene0001
+
+annotation:
+  gene2go: data/gene2go.tsv
+  labels: {file: data/labels.tsv, gene_col: gene_id, label_col: symbol}
+
+groups:
+  - name: leaf
+    background: {file: "data/background_{group}.csv", gene_col: gene_id}
+  - name: root
+    background: {file: "data/background_{group}.csv", gene_col: gene_id}
+
+lists:                         # shared by all groups, {group} is replaced by the group name
+  - family: Heat
+    type: table
+    file: "data/DEGs_{group}.csv"
+    gene_col: gene_id
+    list_col: condition
+    direction_col: regulation
+  - family: Patterns
+    type: sheets
+    file: "data/patterns_{group}.xlsx"
+    gene_col: gene_id
+
+topgo: {enabled: true}
