@@ -27,7 +27,7 @@
 ## Quick start
 
 ```bash
-git clone https://github.com/<owner>/GoNebula.git && cd GoNebula
+git clone https://github.com/BenoitBe/GoNebula.git && cd GoNebula
 Rscript install.R                     # R >= 4.3, Bioconductor
 Rscript gonebula.R example/config.yaml
 ```
